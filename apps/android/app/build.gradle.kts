@@ -1,3 +1,4 @@
+import java.security.MessageDigest
 import java.util.zip.ZipFile
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
@@ -77,8 +78,17 @@ abstract class GenerateClientNotices : DefaultTask() {
                             Regex("(?i)(META-INF/)?(LICENSE|NOTICE|COPYRIGHT|DEPENDENCIES)([._-].*)?")
                         )
                     }.sortedBy { it.name }.toList()
-                    check(entries.isNotEmpty()) {
-                        "No embedded license or notice in ${artifact.name}; review the dependency before packaging"
+                    if (entries.isEmpty()) {
+                        val digest = MessageDigest.getInstance("SHA-256").digest(artifact.readBytes())
+                            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+                        check(artifact.name == "annotations-13.0.jar" &&
+                            digest == "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478") {
+                            "No embedded license or notice in ${artifact.name}; review the dependency before packaging"
+                        }
+                        appendLine()
+                        appendLine("JetBrains Annotations 13.0 (org.jetbrains:annotations:13.0)")
+                        appendLine("Copyright 2000-2013 JetBrains s.r.o.")
+                        appendLine("Apache-2.0; see the accompanying LICENSE.")
                     }
                     for (entry in entries) {
                         appendLine()

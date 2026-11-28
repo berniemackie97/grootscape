@@ -123,8 +123,10 @@ jobs:
           version=$(swift run --quiet --package-path apps/macos GrootscapeMac --version)
           test "$(build/release/grootscape-client --version)" = "grootscape-client $version"
           bin=$(swift build --package-path apps/macos --show-bin-path)
-          cmp LICENSE "$bin/GrootscapeMac_GrootscapeMac.bundle/Licenses/LICENSE"
-          test -s "$bin/GrootscapeMac_GrootscapeMac.bundle/Licenses/THIRD_PARTY_NOTICES"
+          license=$(find "$bin/GrootscapeMac_GrootscapeMac.bundle" -type f -path '*/Licenses/LICENSE' -print -quit)
+          test -n "$license"
+          cmp LICENSE "$license"
+          test -s "$(dirname "$license")/THIRD_PARTY_NOTICES"
       - name: Server integration
         shell: bash
         run: |
