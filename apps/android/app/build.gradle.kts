@@ -4,6 +4,7 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.OutputDirectory
@@ -57,6 +58,10 @@ abstract class GenerateClientNotices : DefaultTask() {
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val ndkNotice: RegularFileProperty
 
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val reviewedNotices: DirectoryProperty
+
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.NAME_ONLY)
     abstract val runtimeArtifacts: ConfigurableFileCollection
@@ -81,14 +86,13 @@ abstract class GenerateClientNotices : DefaultTask() {
                     if (entries.isEmpty()) {
                         val digest = MessageDigest.getInstance("SHA-256").digest(artifact.readBytes())
                             .joinToString("") { "%02x".format(it.toInt() and 0xff) }
-                        check(artifact.name == "annotations-13.0.jar" &&
-                            digest == "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478") {
-                            "No embedded license or notice in ${artifact.name}; review the dependency before packaging"
+                        val reviewed = reviewedNotices.file("$digest.txt").get().asFile
+                        check(reviewed.isFile && reviewed.length() > 0) {
+                            "No embedded or reviewed license notice in ${artifact.name} (SHA-256 $digest)"
                         }
                         appendLine()
-                        appendLine("JetBrains Annotations 13.0 (org.jetbrains:annotations:13.0)")
-                        appendLine("Copyright 2000-2013 JetBrains s.r.o.")
-                        appendLine("Apache-2.0; see the accompanying LICENSE.")
+                        appendLine("${artifact.name}: reviewed notice (SHA-256 $digest)")
+                        appendLine(reviewed.readText())
                     }
                     for (entry in entries) {
                         appendLine()
@@ -111,6 +115,7 @@ androidComponents {
         val task = tasks.register<GenerateClientNotices>("generate${variant.name.replaceFirstChar { it.uppercaseChar() }}ClientNotices") {
             projectLicense.set(repositoryRoot.file("LICENSE"))
             ndkNotice.set(ndk.map { it.file("NOTICE.toolchain") })
+            reviewedNotices.set(repositoryRoot.dir("docs/third-party/android"))
             runtimeArtifacts.from(variant.runtimeConfiguration)
         }
         variant.sources.assets?.addGeneratedSourceDirectory(task, GenerateClientNotices::outputDirectory)
