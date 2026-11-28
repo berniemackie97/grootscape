@@ -19,6 +19,7 @@ let package = Package(
         .executableTarget(
             name: "GrootscapeMac",
             dependencies: ["GrootscapeNative"],
+            resources: [.copy("Licenses")],
             linkerSettings: [.unsafeFlags([engineArchive])]
         ),
     ]
