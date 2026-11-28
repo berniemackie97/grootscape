@@ -22,7 +22,7 @@ Use a reviewed dependency license policy. Reject unknown or unapproved licenses 
 
 ## Verification
 
-[Issue #20](https://github.com/berniemackie97/grootscape/issues/20) tracks the license policy, C++ and NuGet dependency checks, notices in each client build, CI rejection tests and the normal verification suite. The root license must match the [official Apache license text](https://www.apache.org/licenses/LICENSE-2.0.txt). Dependency validation and notice generation are not implemented by this record.
+[Issue #20](https://github.com/berniemackie97/grootscape/issues/20) tracks the license policy, C++ and NuGet dependency checks, notices in each client build, CI rejection tests and the normal verification suite. The root license must match the [official Apache license text](https://www.apache.org/licenses/LICENSE-2.0.txt). Use the [third-party policy and verification commands](../third-party/README.md) for implementation details. Issue #20 remains the verification record.
 
 ## Approval
 

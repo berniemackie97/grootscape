@@ -8,7 +8,7 @@ function(grootscape_client_notices target)
  endforeach()
  set(output "${PROJECT_BINARY_DIR}/client-licenses/${target}")
  configure_file("${PROJECT_SOURCE_DIR}/LICENSE" "${output}/LICENSE" COPYONLY)
- file(CONFIGURE OUTPUT "${output}/THIRD_PARTY_NOTICES" CONTENT "${notices}" @ONLY NEWLINE_STYLE LF)
+ file(CONFIGURE OUTPUT "${output}/THIRD_PARTY_NOTICES" CONTENT "@notices@" @ONLY NEWLINE_STYLE LF)
  # TARGET_FILE_DIR does not create a target dependency under CMP0112 NEW.
  add_custom_target(${target}-notices ALL
   COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:${target}>"

@@ -29,6 +29,17 @@ jobs:
         with:
           dotnet-version: 10.0.404
       - run: dotnet restore Grootscape.slnx --locked-mode
+      - name: NuGet license policy
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          dotnet tool restore
+          dotnet tool run nuget-license -- -i Grootscape.slnx -t -a docs/third-party/allowed-nuget-licenses.json
+          if dotnet tool run nuget-license -- -i src/server/Grootscape.Server/Grootscape.Server.csproj -t -a GPL-3.0-only -o Json > /tmp/denied-licenses.json; then
+            echo "License rejection test unexpectedly passed"
+            exit 1
+          fi
+          python3 -c 'import json; data=json.load(open("/tmp/denied-licenses.json")); assert any(p["PackageId"] == "OpenTelemetry" and any("not found in list of supported licenses" in e["Error"] for e in p.get("ValidationErrors", [])) for p in data), "Expected license rejection not reported"'
       - run: dotnet format Grootscape.slnx --verify-no-changes --no-restore
       - run: dotnet build Grootscape.slnx --configuration Release --no-restore
       - run: dotnet test --solution Grootscape.slnx --configuration Release --no-build
@@ -77,8 +88,25 @@ jobs:
           $vs = & "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -latest -property installationPath
           & "$vs/Common7/Tools/Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
           Get-ChildItem env: | ForEach-Object { "$($_.Name)=$($_.Value)" | Out-File -FilePath $env:GITHUB_ENV -Append }
+      - name: Reject an unapproved C++ dependency archive
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          cmake -DSDL3_ARCHIVE_SHA256=e6a9c4e75de8fe719f922dddc208627f77754a502909f457a1355981f20c21e0 -P cmake/ApprovedSDL.cmake
+          if cmake -DSDL3_ARCHIVE_SHA256=unapproved -P cmake/ApprovedSDL.cmake > /tmp/denied-sdl.log 2>&1; then
+            echo "Unapproved SDL3 archive was accepted"
+            exit 1
+          fi
+          grep -q 'Unapproved SDL3 archive' /tmp/denied-sdl.log
       - run: cmake --preset release
       - run: cmake --build --preset release --parallel 4
+      - name: Verify desktop distribution notices
+        shell: bash
+        run: |
+          cmake --install build/release --prefix build/client-package
+          cmp LICENSE build/client-package/LICENSE
+          grep -q 'SDL3 LICENSE.txt' build/client-package/THIRD_PARTY_NOTICES
+          grep -q 'SDL3 src/hidapi/LICENSE-bsd.txt' build/client-package/THIRD_PARTY_NOTICES
       - name: Tests and window (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -94,6 +122,9 @@ jobs:
         run: |
           version=$(swift run --quiet --package-path apps/macos GrootscapeMac --version)
           test "$(build/release/grootscape-client --version)" = "grootscape-client $version"
+          bin=$(swift build --package-path apps/macos --show-bin-path)
+          cmp LICENSE "$bin/GrootscapeMac_GrootscapeMac.bundle/Licenses/LICENSE"
+          test -s "$bin/GrootscapeMac_GrootscapeMac.bundle/Licenses/THIRD_PARTY_NOTICES"
       - name: Server integration
         shell: bash
         run: |
@@ -152,6 +183,8 @@ jobs:
           source /tmp/emsdk/emsdk_env.sh
           emcmake cmake -S . -B build/web -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
           cmake --build build/web --parallel 4
+          cmp LICENSE apps/web/pkg/LICENSE
+          grep -q "Emscripten 4.0.20" apps/web/pkg/THIRD_PARTY_NOTICES
           cd tests/web
           npm ci
           npx playwright install --with-deps chromium
@@ -182,6 +215,10 @@ jobs:
           apk=apps/android/app/build/outputs/apk/debug/app-debug.apk
           unzip -l "$apk" | grep -q 'lib/arm64-v8a/libgrootscape_native.so'
           unzip -l "$apk" | grep -q 'lib/x86_64/libgrootscape_native.so'
+          unzip -p "$apk" assets/LICENSE > /tmp/android-license
+          cmp LICENSE /tmp/android-license
+          unzip -p "$apk" assets/THIRD_PARTY_NOTICES > /tmp/android-notices
+          grep -q 'Android NDK toolchain notices' /tmp/android-notices
       - name: Enable KVM for the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
