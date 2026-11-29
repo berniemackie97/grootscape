@@ -16,8 +16,7 @@ internal static class VerifiedRegionReader
     public static HashSet<uint> ReadCatalog(IRegionSource source, string expectedDigest)
     {
         const string name = "materials.grm";
-        byte[] bytes = ReadVerified(source, name, expectedDigest, MaxCatalogLength, CatalogHeaderLength);
-        ReadOnlySpan<byte> data = bytes;
+        ReadOnlySpan<byte> data = ReadVerified(source, name, expectedDigest, MaxCatalogLength, CatalogHeaderLength).Span;
         if (!data[..4].SequenceEqual("GMAT"u8) || U16(data, 4) != 1 ||
             U16(data, 6) != CatalogHeaderLength || U32(data, 12) != 0)
         {
@@ -51,8 +50,8 @@ internal static class VerifiedRegionReader
     {
         RegionCoordinate coordinate = expected.Coordinate;
         string name = string.Create(CultureInfo.InvariantCulture, $"region_{coordinate.X}_{coordinate.Y}.grg");
-        byte[] bytes = ReadVerified(source, name, expected.Sha256, RegionLength, RegionLength);
-        return DecodeRegion(bytes, coordinate, materials, name);
+        ReadOnlySpan<byte> data = ReadVerified(source, name, expected.Sha256, RegionLength, RegionLength).Span;
+        return DecodeRegion(data, coordinate, materials, name);
     }
 
     internal static CollisionRegion DecodeRegion(ReadOnlySpan<byte> data, RegionCoordinate coordinate, HashSet<uint> materials, string name)
@@ -105,7 +104,7 @@ internal static class VerifiedRegionReader
         return new CollisionRegion(coordinate, flags);
     }
 
-    private static byte[] ReadVerified(IRegionSource source, string name, string digest, int maximum, int minimum)
+    private static ReadOnlyMemory<byte> ReadVerified(IRegionSource source, string name, string digest, int maximum, int minimum)
     {
         if (digest is null || digest.Length != 64)
         {
@@ -155,12 +154,7 @@ internal static class VerifiedRegionReader
             throw Invalid(name, "SHA-256 digest mismatch.");
         }
 
-        if (count != buffer.Length)
-        {
-            Array.Resize(ref buffer, count);
-        }
-
-        return buffer;
+        return buffer.AsMemory(0, count);
     }
 
     private static ushort U16(ReadOnlySpan<byte> data, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(data[offset..]);
