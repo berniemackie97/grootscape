@@ -57,7 +57,7 @@ Production logs are JSON on stdout. OpenTelemetry collects ASP.NET Core, runtime
 
 ## World content
 
-The proposed [world region decision](decisions/0003-world-region-format.md) defines the source and binary content contracts for the offline compiler and the two runtime loaders. It does not describe implemented loading behavior. The compiler publishes new build directories; #54 owns authenticated package delivery and activation.
+The [world region decision](decisions/0003-world-region-format.md) defines the source and binary content contracts for the offline compiler and the two runtime loaders. It does not describe implemented runtime loading behavior. The compiler publishes new build directories; #54 owns authenticated package delivery and activation.
 
 ## Wire protocol
 

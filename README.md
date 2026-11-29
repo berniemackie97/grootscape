@@ -21,6 +21,19 @@ Install .NET SDK 10.0.403 or later (CI uses 10.0.404). Start the server with:
 dotnet run --project src/server/Grootscape.Server
 ```
 
+## Compile the original world fixture
+
+Run from the repository root. Choose a new output directory for each build.
+
+```sh
+dotnet run --project tools/Grootscape.RegionCompiler -- \
+  --materials tests/fixtures/world/region-v1/materials.json \
+  --region tests/fixtures/world/region-v1/region.json \
+  --output build/world/fixture
+```
+
+The compiler validates all inputs before it publishes the region, material catalog and checksum list. It rejects an existing output directory. Add another `--region` option for each additional source region. Use `--help` for command syntax.
+
 ## Verify a change
 
 ```sh
@@ -41,6 +54,7 @@ dotnet restore Grootscape.slnx --locked-mode
 dotnet format Grootscape.slnx --verify-no-changes --no-restore
 dotnet build Grootscape.slnx --configuration Release --no-restore
 dotnet test --solution Grootscape.slnx --configuration Release --no-build
+python3 tools/test-region-compiler.py
 python3 tools/test-server-integration.py build/dev/protocol-peer
 ```
 

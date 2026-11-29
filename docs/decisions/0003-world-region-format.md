@@ -1,6 +1,6 @@
 # 0003: World region source and runtime data
 
-Status: Proposed.
+Status: Accepted.
 
 The owner selected the design direction. PR #175 merged the proposal; issue #26 retains the acceptance and compiled fixture exit criteria.
 
@@ -24,7 +24,7 @@ Explicit source defaults and per-coordinate overrides keep flat terrain concise 
 
 Importers must identify the source revision and preserve or reject unsupported semantics. They must not silently collapse movement, projectile, route or dynamic occupancy flags. Bridge plane remapping, larger actor footprints, route-only blocking, line of sight and additional overlay geometry need their own evidence and regression tests. V1 is an initial static terrain and single-tile collision contract, not a complete cache implementation.
 
-The fixture contains no imported data. The repository has no license yet (#20). Record original provenance and the pending license decision; permit the fixture for repository tests only. Do not approve it for distribution before #20.
+The fixture contains original data only. Record Apache-2.0 for this first-party verification fixture under the [licensing decision](0007-project-licensing.md). Keep fixture use in repository tests. Production content distribution remains outside this decision.
 
 ## Sources
 
@@ -39,3 +39,7 @@ The fixture contains no imported data. The repository has no license yet (#20). 
 - [RuneLite collision flags](https://github.com/runelite/runelite/blob/ba34df51158d41e86365be1250ae018e62b96d14/runelite-api/src/main/java/net/runelite/api/CollisionDataFlag.java)
 
 Local research MCP was unavailable. The format choices are Grootscape decisions. No reference source code or assets enter the fixture.
+
+## Verification and approval
+
+The owner selected the format direction recorded above and approved the offline .NET compiler project. The engineering review in [PR #178](https://github.com/berniemackie97/grootscape/pull/178) confirms the v1 contract and its validation and publication boundaries; acceptance takes effect on merge. Issue #174 tracks implementation and verification; #26 tracks the compiled fixture exit evidence.
