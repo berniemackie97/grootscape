@@ -43,6 +43,7 @@ jobs:
       - run: dotnet format Grootscape.slnx --verify-no-changes --no-restore
       - run: dotnet build Grootscape.slnx --configuration Release --no-restore
       - run: dotnet test --solution Grootscape.slnx --configuration Release --no-build
+      - run: python3 tools/test-region-compiler.py
 
   server-image:
     name: Server container
