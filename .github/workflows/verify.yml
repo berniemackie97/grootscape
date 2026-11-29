@@ -44,6 +44,7 @@ jobs:
       - run: dotnet build Grootscape.slnx --configuration Release --no-restore
       - run: dotnet test --solution Grootscape.slnx --configuration Release --no-build --output Detailed
       - run: python3 tools/test-region-compiler.py
+      - run: python3 tools/test-world-map-startup.py
 
   server-image:
     name: Server container

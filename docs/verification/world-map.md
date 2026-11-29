@@ -18,6 +18,18 @@ The loader verifies a bounded private byte buffer once per file, validates the h
 
 A region retains 16,384 32-bit collision entries (65,536 bytes of payload). The allocation regression warms the decoder, then measures thread-local managed allocations for 16 retained region objects, excluding the input buffer, shared material set, dictionary and test result array. It asserts 65,536–65,792 bytes per region, including object and array overhead, and reports the measured allocation through the test runner. CI enables detailed output to record the result. This is not process RSS or total map memory. The map dictionary adds shared overhead depending on region count.
 
+### Measured result
+
+The allocation test passed on all three .NET platforms in [Verify run 46306563460](https://github.com/berniemackie97/grootscape/actions/runs/46306563460), commit `35d3cd0`, SDK 10.0.404. Each measurement retained 16 decoded regions and excluded the transient inputs and map dictionary.
+
+| Platform | Managed allocation per region |
+| --- | ---: |
+| [Linux x64](https://github.com/berniemackie97/grootscape/actions/runs/46306563460/job/141483230600) | 65,592 bytes |
+| [macOS arm64](https://github.com/berniemackie97/grootscape/actions/runs/46306563460/job/141483230550) | 65,592 bytes |
+| [Windows x64](https://github.com/berniemackie97/grootscape/actions/runs/46306563460/job/141483230674) | 65,592 bytes |
+
+The macOS allocation test passed; the run also exposed a separate test-host disposal race during expected startup failure. The process-level startup check replaces that test-host failure check.
+
 ## Reproduce
 
 Run the Release .NET commands in the root README. To display the allocation measurement, use:
@@ -26,4 +38,4 @@ Run the Release .NET commands in the root README. To display the allocation meas
 dotnet test --project tests/server/Grootscape.World.Tests --configuration Release --no-build --filter-class Grootscape.World.Tests.WorldMapTests --output Detailed
 ```
 
-The world test project compares the golden fixture against its independent expected observations, checks coordinates and signed bounds, both wall directions, corner restrictions, absent regions and planes, malformed binary data even with matching hashes, incorrect hashes, missing files, catalog identity, in-memory and actual file replacement after a read, reciprocal walls, and region allocation. Server tests exercise configured startup and failure before traffic. The fixture is test-only; no content is included in the default server image.
+The world test project compares the golden fixture against its independent expected observations, checks coordinates and signed bounds, both wall directions, corner restrictions, absent regions and planes, malformed binary data even with matching hashes, incorrect hashes, missing files, catalog identity, in-memory and actual file replacement after a read, reciprocal walls, and region allocation. The server test verifies configured startup. `python3 tools/test-world-map-startup.py` runs the actual Release server and verifies nonzero exit, the expected diagnostic and no listening endpoint for invalid configuration. The fixture is test-only; no content is included in the default server image.

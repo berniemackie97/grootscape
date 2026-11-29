@@ -69,6 +69,7 @@ dotnet format Grootscape.slnx --verify-no-changes --no-restore
 dotnet build Grootscape.slnx --configuration Release --no-restore
 dotnet test --solution Grootscape.slnx --configuration Release --no-build
 python3 tools/test-region-compiler.py
+python3 tools/test-world-map-startup.py
 python3 tools/test-server-integration.py build/dev/protocol-peer
 ```
 

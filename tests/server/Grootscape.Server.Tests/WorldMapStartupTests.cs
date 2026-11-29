@@ -21,30 +21,6 @@ public sealed class WorldMapStartupTests
         Assert.True(world.Map.CanStep(new WorldTile(-60, 4, 0), new WorldTile(-59, 4, 0)));
     }
 
-    [Fact]
-    public async Task RejectsInvalidConfiguredBuildAtStartup()
-    {
-        await using var factory = new ServerFactory();
-        Dictionary<string, string?> settings = Settings();
-        settings["WorldMap:CatalogSha256"] = new string('0', 64);
-        await using var configured = factory.WithWebHostBuilder(builder =>
-            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(settings)));
-
-        Assert.Throws<InvalidDataException>(() => configured.CreateClient());
-    }
-
-    [Fact]
-    public async Task RejectsMissingRegionCoordinatesAtStartup()
-    {
-        await using var factory = new ServerFactory();
-        Dictionary<string, string?> settings = Settings();
-        settings.Remove("WorldMap:Regions:0:Y");
-        await using var configured = factory.WithWebHostBuilder(builder =>
-            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(settings)));
-
-        Assert.Throws<InvalidDataException>(() => configured.CreateClient());
-    }
-
     private static Dictionary<string, string?> Settings() => new(StringComparer.Ordinal)
     {
         ["WorldMap:Directory"] = Path.Combine(AppContext.BaseDirectory, "WorldFixture"),
