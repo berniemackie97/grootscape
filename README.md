@@ -83,3 +83,21 @@ npm test
 Serve `apps/web` with a static HTTP server. Generated files go into `apps/web/pkg`. WebGL 2 is required. The page waits for a visible, nonzero canvas and pauses rendering when hidden. Browser tests check hidden startup, resize and clear pixels. No WebGPU-only path remains. See the [backend decision](docs/decisions/0001-cpp23-client.md) and [migration evidence](docs/verification/cpp23-migration.md).
 
 See [architecture](docs/architecture.md), [contribution rules](AGENTS.md), [offline research](docs/research.md), and [security reporting](SECURITY.md).
+
+## License
+
+First-party software and documentation use [Apache License 2.0](LICENSE). See [ADR 0007](docs/decisions/0007-project-licensing.md). Third-party components retain their own licenses. Game content and external reference assets require separate provenance and license verification.
+
+### Dependency license checks and client notices
+
+See [third-party license policy](docs/third-party/README.md). Run after a locked restore:
+
+```sh
+dotnet tool restore
+dotnet tool run nuget-license -- -i Grootscape.slnx -t -a docs/third-party/allowed-nuget-licenses.json
+cmake --preset release
+cmake --build --preset release
+cmake --install build/release --prefix build/client-package
+```
+
+The desktop install contains `LICENSE` and `THIRD_PARTY_NOTICES`. The browser build writes these files to `apps/web/pkg`, the Swift build includes the generated `Licenses` resource bundle, and Android packages them in APK assets. Distribute the complete build output, not only the executable or WebAssembly file.
