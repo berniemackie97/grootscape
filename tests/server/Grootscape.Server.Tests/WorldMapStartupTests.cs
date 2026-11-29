@@ -1,6 +1,5 @@
 using Grootscape.World;
 using Grootscape.World.Map;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;

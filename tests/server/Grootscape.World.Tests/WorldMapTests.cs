@@ -41,7 +41,7 @@ public sealed class WorldMapTests
         }
 
         Assert.True(map.TryGetTile(new WorldTile(-54, 10, 0), out TileCollision collision));
-        Assert.Equal(CollisionFlags.East, collision.Walls);
+        Assert.Equal(CollisionMask.East, collision.Walls);
         Assert.False(collision.IsBlocked);
         Assert.Equal(0, collision.Plane);
         Assert.False(map.TryGetTile(new WorldTile(0, 0, 0), out _));
@@ -102,9 +102,9 @@ public sealed class WorldMapTests
     {
         var source = FixtureSource();
         byte[] region = RegionBytes();
-        SetFlags(region, 1, 1, CollisionFlags.Object | CollisionFlags.ProjectileEast);
-        SetFlags(region, 2, 1, CollisionFlags.ProjectileWest | CollisionFlags.North);
-        SetFlags(region, 2, 2, CollisionFlags.South);
+        SetFlags(region, 1, 1, CollisionMask.SolidObject | CollisionMask.ProjectileEast);
+        SetFlags(region, 2, 1, CollisionMask.ProjectileWest | CollisionMask.North);
+        SetFlags(region, 2, 2, CollisionMask.South);
         WorldMap map = LoadModified(source, region);
 
         Assert.True(map.CanStep(new WorldTile(-63, 1, 0), new WorldTile(-62, 1, 0)));
@@ -112,7 +112,7 @@ public sealed class WorldMapTests
         Assert.False(map.CanStep(new WorldTile(-63, 1, 0), new WorldTile(-62, 2, 0)));
         Assert.True(map.TryGetTile(new WorldTile(-63, 1, 0), out TileCollision tile));
         Assert.True(tile.IsBlocked);
-        Assert.Equal(CollisionFlags.None, tile.Walls);
+        Assert.Equal(CollisionMask.None, tile.Walls);
     }
 
     [Theory]
@@ -203,10 +203,10 @@ public sealed class WorldMapTests
         byte[] east = RegionBytes();
         BinaryPrimitives.WriteInt32LittleEndian(east.AsSpan(8), 0);
         source.Files.Add("region_0_0.grg", east);
-        SetFlags(east, 0, 1, CollisionFlags.West);
+        SetFlags(east, 0, 1, CollisionMask.West);
         Assert.Throws<InvalidDataException>(() => WorldMap.Load(source, CatalogHash,
             [Expected, new RegionExpectation(new RegionCoordinate(0, 0), Hash(east))]));
-        SetFlags(east, 0, 1, CollisionFlags.ProjectileWest);
+        SetFlags(east, 0, 1, CollisionMask.ProjectileWest);
         Assert.Throws<InvalidDataException>(() => WorldMap.Load(source, CatalogHash,
             [Expected, new RegionExpectation(new RegionCoordinate(0, 0), Hash(east))]));
     }
@@ -220,7 +220,7 @@ public sealed class WorldMapTests
             if (name == RegionName)
             {
                 byte[] replacement = RegionBytes();
-                SetFlags(replacement, 4, 4, CollisionFlags.Floor);
+                SetFlags(replacement, 4, 4, CollisionMask.Floor);
                 source.Files[name] = replacement;
             }
         };
@@ -242,7 +242,7 @@ public sealed class WorldMapTests
             string regionPath = Path.Combine(root.FullName, RegionName);
             File.Copy(Path.Combine(Fixture, RegionName), regionPath);
             byte[] replacement = RegionBytes();
-            SetFlags(replacement, 4, 4, CollisionFlags.Floor);
+            SetFlags(replacement, 4, 4, CollisionMask.Floor);
             string replacementPath = Path.Combine(root.FullName, "replacement");
             File.WriteAllBytes(replacementPath, replacement);
             var source = new ReplacingFileSource(root.FullName, replacementPath);
@@ -298,7 +298,7 @@ public sealed class WorldMapTests
         return WorldMap.Load(source, CatalogHash, [new RegionExpectation(Expected.Coordinate, Hash(region))]);
     }
 
-    private static void SetFlags(byte[] region, int x, int y, CollisionFlags flags) =>
+    private static void SetFlags(byte[] region, int x, int y, CollisionMask flags) =>
         BinaryPrimitives.WriteUInt32LittleEndian(region.AsSpan(24 + 74244 + 4 * (x * 64 + y)), (uint)flags);
 
     private sealed class MemorySource(Dictionary<string, byte[]> files) : IRegionSource
@@ -340,7 +340,7 @@ public sealed class WorldMapTests
             base.Dispose(disposing);
             if (disposing && !replaced)
             {
-                File.Move(replacement, path, overwrite: true);
+                File.Move(replacement, Name, overwrite: true);
                 replaced = true;
             }
         }

@@ -67,7 +67,7 @@ internal static class VerifiedRegionReader
             throw Invalid(name, "Invalid region header, identity or length.");
         }
 
-        var flags = new CollisionFlags[CollisionRegion.TileCount];
+        var flags = new CollisionMask[CollisionRegion.TileCount];
         for (int plane = 0; plane < WorldTile.PlaneCount; plane++)
         {
             ReadOnlySpan<byte> block = data.Slice(HeaderLength + plane * PlaneLength, PlaneLength);
@@ -78,7 +78,7 @@ internal static class VerifiedRegionReader
                 byte shape = block[49668 + tile];
                 byte rotation = block[53764 + tile];
                 uint settings = U32(block, 57860 + 4 * tile);
-                var collision = (CollisionFlags)U32(block, 74244 + 4 * tile);
+                var collision = (CollisionMask)U32(block, 74244 + 4 * tile);
 
                 bool validShape = shape switch
                 {
@@ -89,9 +89,9 @@ internal static class VerifiedRegionReader
                 };
                 bool validSurface = (settings & 1) != 0
                     ? underlay != 0 || overlay != 0
-                    : underlay == 0 && overlay == 0 && (collision & CollisionFlags.Floor) != 0;
+                    : underlay == 0 && overlay == 0 && (collision & CollisionMask.Floor) != 0;
                 if (!validShape || !validSurface || (settings & ~3u) != 0 ||
-                    (collision & ~CollisionFlags.Supported) != 0 ||
+                    (collision & ~CollisionMask.Supported) != 0 ||
                     (underlay != 0 && !materials.Contains(underlay)) ||
                     (overlay != 0 && !materials.Contains(overlay)))
                 {
@@ -128,7 +128,7 @@ internal static class VerifiedRegionReader
         try
         {
             using Stream stream = source.OpenRead(name);
-            count = stream.ReadAtLeast(buffer, minimum, throwIfEndOfStream: false);
+            count = 0;
             while (count < maximum)
             {
                 int read = stream.Read(buffer.AsSpan(count));
@@ -140,7 +140,7 @@ internal static class VerifiedRegionReader
                 count += read;
             }
 
-            if (count < minimum || stream.ReadByte() != -1)
+            if (count < minimum || (count == maximum && stream.ReadByte() != -1))
             {
                 throw Invalid(name, "Invalid file length.");
             }

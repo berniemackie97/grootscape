@@ -83,16 +83,16 @@ public sealed class WorldMap
     private static bool EdgeClear(TileCollision from, TileCollision to, int dx, int dy) =>
         (from.Flags & Direction(dx, dy)) == 0 && (to.Flags & Direction(-dx, -dy)) == 0;
 
-    private static CollisionFlags Direction(int dx, int dy) => (dx, dy) switch
+    private static CollisionMask Direction(int dx, int dy) => (dx, dy) switch
     {
-        (-1, 1) => CollisionFlags.NorthWest,
-        (0, 1) => CollisionFlags.North,
-        (1, 1) => CollisionFlags.NorthEast,
-        (1, 0) => CollisionFlags.East,
-        (1, -1) => CollisionFlags.SouthEast,
-        (0, -1) => CollisionFlags.South,
-        (-1, -1) => CollisionFlags.SouthWest,
-        (-1, 0) => CollisionFlags.West,
+        (-1, 1) => CollisionMask.NorthWest,
+        (0, 1) => CollisionMask.North,
+        (1, 1) => CollisionMask.NorthEast,
+        (1, 0) => CollisionMask.East,
+        (1, -1) => CollisionMask.SouthEast,
+        (0, -1) => CollisionMask.South,
+        (-1, -1) => CollisionMask.SouthWest,
+        (-1, 0) => CollisionMask.West,
         _ => throw new ArgumentOutOfRangeException(nameof(dx))
     };
 
@@ -107,7 +107,7 @@ public sealed class WorldMap
                     for (int y = 0; y < RegionCoordinate.Size; y++)
                     {
                         var tile = new WorldTile(region.Coordinate.X * RegionCoordinate.Size + x, region.Coordinate.Y * RegionCoordinate.Size + y, plane);
-                        CollisionFlags flags = region.GetFlags(plane, x, y);
+                        CollisionMask flags = region.GetFlags(plane, x, y);
                         for (int dx = 0; dx <= 1; dx++)
                         {
                             for (int dy = -1; dy <= 1; dy++)
