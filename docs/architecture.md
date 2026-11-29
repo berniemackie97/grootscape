@@ -45,6 +45,7 @@ Configuration is bound to options classes and validated at startup, so a bad val
 | Section | Setting | Default |
 |---|---|---|
 | `World` | `TickDurationMs` | 600 |
+| `WorldMap` | `Directory`, `CatalogSha256`, `Regions` | absent (empty map) |
 | `Network` | `HandshakeTimeoutMs`, `CloseTimeoutMs` | 5000, 2000 |
 | `Network` | `KeepAliveIntervalSeconds` | 30 |
 | `Network` | `AllowedOrigins` | empty (any origin) |
@@ -57,7 +58,7 @@ Production logs are JSON on stdout. OpenTelemetry collects ASP.NET Core, runtime
 
 ## World content
 
-The [world region decision](decisions/0003-world-region-format.md) defines the source and binary content contracts for the offline compiler and the two runtime loaders. It does not describe implemented runtime loading behavior. The compiler publishes new build directories; #54 owns authenticated package delivery and activation.
+The [world region decision](decisions/0003-world-region-format.md) defines the source and binary content contracts for the offline compiler and the two runtime loaders. The C# world map loads a configured local build before the world loop starts, validates the trusted catalog and region digests, and retains only flat static collision arrays. Movement queries never load files. Without map configuration the existing server starts with an empty map. The C++ loader belongs to #35. The compiler publishes new build directories; #54 owns authenticated package delivery and activation.
 
 ## Wire protocol
 

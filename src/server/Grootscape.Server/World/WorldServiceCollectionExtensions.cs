@@ -10,7 +10,7 @@ internal static class WorldServiceCollectionExtensions
     {
         services.AddOptions<WorldOptions>().Bind(configuration.GetSection(WorldOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
         services.TryAddSingleton(TimeProvider.System);
-        services.AddSingleton<GameWorld>();
+        services.AddSingleton(_ => new GameWorld(WorldMapConfiguration.Load(configuration)));
         services.AddSingleton<WorldLoop>();
         services.AddHostedService(provider => provider.GetRequiredService<WorldLoop>());
         services.AddHealthChecks().AddCheck<WorldLoopHealthCheck>("world", tags: [HealthEndpoints.ReadyTag]);
