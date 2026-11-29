@@ -148,7 +148,7 @@ def main():
         expect_failure(compile_regions(materials, [malformed], root / "duplicate"), "duplicate property")
         malformed.write_bytes(region.read_bytes()[:-20])
         expect_failure(compile_regions(materials, [malformed], root / "truncated"), "malformed.json")
-        malformed.write_bytes(b\'{"source":"\\xff"}\')
+        malformed.write_bytes(b'{"source":"\xff"}')
         expect_failure(compile_regions(materials, [malformed], root / "invalid-utf8"), "UTF-8")
         with malformed.open("wb") as stream:
             stream.truncate(16 * 1024 * 1024 + 1)
