@@ -213,8 +213,20 @@ public sealed class WorldMapTests(ITestOutputHelper output)
     public void RejectsTruncatedAndExcessiveRegionLength(int delta)
     {
         var source = FixtureSource();
-        byte[] region = new byte[VerifiedRegionReader.RegionLength + delta];
-        Assert.Throws<InvalidDataException>(() => LoadModified(source, region));
+        byte[] region = RegionBytes();
+        Array.Resize(ref region, VerifiedRegionReader.RegionLength + delta);
+        InvalidDataException error = Assert.Throws<InvalidDataException>(() => LoadModified(source, region));
+        Assert.Contains("Invalid file length", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RejectsTruncatedCatalogWithValidHeader()
+    {
+        var source = FixtureSource();
+        byte[] catalog = source.Files[CatalogName][..^1];
+        source.Files[CatalogName] = catalog;
+        InvalidDataException error = Assert.Throws<InvalidDataException>(() => WorldMap.Load(source, Hash(catalog), [Expected]));
+        Assert.Contains("Invalid material catalog length or count", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -223,9 +235,21 @@ public sealed class WorldMapTests(ITestOutputHelper output)
         var source = FixtureSource();
         Assert.Throws<InvalidDataException>(() => WorldMap.Load(source, CatalogHash, [Expected, Expected]));
         Assert.Equal(0, source.ReadCount);
-        byte[] catalog = new byte[16 + 8 * 65536 + 1];
+        byte[] catalog = source.Files[CatalogName];
+        Array.Resize(ref catalog, 16 + 8 * 65536);
+        BinaryPrimitives.WriteUInt32LittleEndian(catalog.AsSpan(8), 65536);
+        for (int i = 0; i < 65536; i++)
+        {
+            BinaryPrimitives.WriteUInt32LittleEndian(catalog.AsSpan(16 + 8 * i), (uint)(i + 1));
+        }
+
         source.Files[CatalogName] = catalog;
-        Assert.Throws<InvalidDataException>(() => WorldMap.Load(source, Hash(catalog), [Expected]));
+        Assert.Equal(1, WorldMap.Load(source, Hash(catalog), [Expected]).RegionCount);
+
+        Array.Resize(ref catalog, catalog.Length + 1);
+        source.Files[CatalogName] = catalog;
+        InvalidDataException error = Assert.Throws<InvalidDataException>(() => WorldMap.Load(source, Hash(catalog), [Expected]));
+        Assert.Contains("Invalid file length", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
