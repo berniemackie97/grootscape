@@ -1,6 +1,6 @@
-using Microsoft.AspNetCore.Hosting;
 using Grootscape.World;
 using Grootscape.World.Map;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -28,6 +28,18 @@ public sealed class WorldMapStartupTests
         await using var factory = new ServerFactory();
         Dictionary<string, string?> settings = Settings();
         settings["WorldMap:CatalogSha256"] = new string('0', 64);
+        await using var configured = factory.WithWebHostBuilder(builder =>
+            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(settings)));
+
+        Assert.Throws<InvalidDataException>(() => configured.CreateClient());
+    }
+
+    [Fact]
+    public async Task RejectsMissingRegionCoordinatesAtStartup()
+    {
+        await using var factory = new ServerFactory();
+        Dictionary<string, string?> settings = Settings();
+        settings.Remove("WorldMap:Regions:0:Y");
         await using var configured = factory.WithWebHostBuilder(builder =>
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(settings)));
 

@@ -233,6 +233,34 @@ public sealed class WorldMapTests
     }
 
     [Fact]
+    public void ReplacingAnActualFileAfterReadingDoesNotChangeTheMap()
+    {
+        DirectoryInfo root = Directory.CreateTempSubdirectory();
+        try
+        {
+            File.Copy(Path.Combine(Fixture, CatalogName), Path.Combine(root.FullName, CatalogName));
+            string regionPath = Path.Combine(root.FullName, RegionName);
+            File.Copy(Path.Combine(Fixture, RegionName), regionPath);
+            byte[] replacement = RegionBytes();
+            SetFlags(replacement, 4, 4, CollisionFlags.Floor);
+            string replacementPath = Path.Combine(root.FullName, "replacement");
+            File.WriteAllBytes(replacementPath, replacement);
+            var source = new ReplacingFileSource(root.FullName, replacementPath);
+
+            WorldMap map = WorldMap.Load(source, CatalogHash, [Expected]);
+
+            Assert.True(map.TryGetTile(new WorldTile(-60, 4, 0), out TileCollision tile));
+            Assert.False(tile.IsBlocked);
+            Assert.Equal(replacement, File.ReadAllBytes(regionPath));
+            Assert.Equal(2, source.ReadCount);
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public void MeasuresRetainedCollisionRegionAllocation()
     {
         byte[] region = RegionBytes();
@@ -285,6 +313,36 @@ public sealed class WorldMapTests
             return Files.TryGetValue(fileName, out byte[]? bytes)
                 ? new ObservedStream(bytes, () => AfterRead?.Invoke(fileName))
                 : throw new FileNotFoundException(fileName);
+        }
+    }
+
+    private sealed class ReplacingFileSource(string directory, string replacement) : IRegionSource
+    {
+        public int ReadCount { get; private set; }
+
+        public Stream OpenRead(string fileName)
+        {
+            ReadCount++;
+            string path = Path.Combine(directory, fileName);
+            return fileName == RegionName
+                ? new ReplacingFileStream(path, replacement)
+                : File.OpenRead(path);
+        }
+    }
+
+    private sealed class ReplacingFileStream(string path, string replacement)
+        : FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)
+    {
+        private bool replaced;
+
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+            if (disposing && !replaced)
+            {
+                File.Move(replacement, path, overwrite: true);
+                replaced = true;
+            }
         }
     }
 

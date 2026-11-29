@@ -20,14 +20,24 @@ internal sealed class WorldMapConfiguration
         ArgumentException.ThrowIfNullOrWhiteSpace(options.Directory);
         string directory = Path.GetFullPath(options.Directory);
         return WorldMap.Load(new DirectoryRegionSource(directory), options.CatalogSha256,
-            options.Regions.Select(region => new RegionExpectation(new RegionCoordinate(region.X, region.Y), region.Sha256)));
+            options.Regions.Select(region => region.ToExpectation()));
     }
 
     public sealed class RegionConfiguration
     {
-        public int X { get; set; }
-        public int Y { get; set; }
+        public int? X { get; set; }
+        public int? Y { get; set; }
         public string Sha256 { get; set; } = string.Empty;
+
+        public RegionExpectation ToExpectation()
+        {
+            if (X is not int x || Y is not int y)
+            {
+                throw new InvalidDataException("Each configured region requires both X and Y coordinates.");
+            }
+
+            return new RegionExpectation(new RegionCoordinate(x, y), Sha256);
+        }
     }
 
     private sealed class DirectoryRegionSource(string directory) : IRegionSource
