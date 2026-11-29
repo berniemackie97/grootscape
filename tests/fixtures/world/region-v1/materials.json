@@ -4,8 +4,8 @@
     "origin": "original",
     "source": "Grootscape region format verification fixture",
     "revision": "region-v1-fixture-1",
-    "licenseStatus": "pending",
-    "license": null
+    "licenseStatus": "approved",
+    "license": "Apache-2.0"
   },
   "materials": [
     {

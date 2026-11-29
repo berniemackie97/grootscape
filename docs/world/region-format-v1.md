@@ -1,6 +1,6 @@
 # Region format v1
 
-Status: draft contract for #26.
+Status: v1 contract under ADR 0003.
 
 ## Coordinates
 
@@ -129,8 +129,8 @@ Issue #54 defines the production manifest, version selection, authentication and
 
 ## Validation and scope
 
-Validate the complete source and catalog before output. Report filename, plane and local coordinates for tile errors. Reject duplicate region identities across the entire input set, including identical files, before cross-region validation or output. Report both source filenames and the duplicate region coordinates. Reject duplicate tile or vertex coordinates, invalid IDs, invalid masks and nonreciprocal walls, mismatched neighboring borders, unsupported geometry and invalid source version. Bound input size and collection lengths before allocating; do not accept more than 4096 tile or 4225 vertex overrides per plane. Do not load an absent region on a movement query. Verify cross-region validation when multiple regions are supplied; a single fixture does not prove cross-region correctness.
+Validate the complete source and catalog before output. Report filename, plane and local coordinates for tile errors. Reject duplicate region identities across the entire input set, including identical files, before cross-region validation or output. Report both source filenames and the duplicate region coordinates. Reject duplicate tile or vertex coordinates, invalid IDs, invalid masks and nonreciprocal walls, mismatched neighboring borders, unsupported geometry and invalid source version. For one v1 compiler invocation, accept at most 256 regions and at most 16 MiB of UTF-8 JSON per file. These limits bound offline tool memory use; they do not limit the runtime world size. Bound input size and collection lengths before allocating; do not accept more than 4096 tile or 4225 vertex overrides per plane. Do not load an absent region on a movement query. Verify cross-region validation when multiple regions are supplied; a single fixture does not prove cross-region correctness.
 
 The source fixture is under `tests/fixtures/world/region-v1/`. Expected observations are test data, not runtime spawn configuration. The compiler must generate the binary region and material catalog and their checksum list, and verify malformed source cases and deterministic output before #26 closes. Verify duplicate region identities and concurrent publication to the same destination, including a delayed older build. #24 verifies production C# loading and collision; #35 verifies C++ loading and rendering. Both use the same golden bytes and reviewed expected digests. Verify corrupt bytes, missing and mismatched catalogs, invalid catalog records, and replacement of a file after its bytes are read. Decoding must use only the verified buffer. #55 adds full CI validation and spawn reachability when spawn records exist. #54 owns packaging and distribution.
 
-Fixture data is original and test-only until the project license decision (#20). Do not import or distribute third-party assets without verified permissions.
+Fixture data is original, licensed under Apache-2.0, and used for repository tests. Do not import or distribute third-party assets without verified permissions.

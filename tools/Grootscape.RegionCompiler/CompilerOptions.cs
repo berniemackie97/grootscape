@@ -16,7 +16,7 @@ public sealed class CompilerOptions
 
         if (regionPaths.Any(string.IsNullOrWhiteSpace))
         {
-            throw new ArgumentException("Region paths must not be null, empty or whitespace", nameof(regionPaths));
+            throw new ArgumentException("Region paths must not be null, empty or whitespace.", nameof(regionPaths));
         }
 
         MaterialCatalogPath = materialCatalogPath;
