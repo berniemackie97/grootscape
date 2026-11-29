@@ -16,8 +16,14 @@ Grootscape intentionally accepts one step on one plane only, rejects absent regi
 
 The loader verifies a bounded private byte buffer once per file, validates the header, tile combinations and catalog references, and creates a flat collision array. Material IDs and the region bytes are transient. The map owns a dictionary of regions; after construction the dictionary and arrays are not mutated. The world loop owns the game state and does not load files during movement queries. A configured invalid build stops startup. An absent configuration retains the existing empty-world startup.
 
-A region retains 16,384 32-bit collision entries (65,536 bytes of payload). The allocation regression warms the decoder, then measures thread-local managed allocations for 16 retained region objects, excluding the input buffer, shared material set, dictionary and test result array. It asserts 65,536–65,792 bytes per region, including object and array overhead, and reports the measured allocation. This is not process RSS or total map memory. The map dictionary adds shared overhead depending on region count.
+A region retains 16,384 32-bit collision entries (65,536 bytes of payload). The allocation regression warms the decoder, then measures thread-local managed allocations for 16 retained region objects, excluding the input buffer, shared material set, dictionary and test result array. It asserts 65,536–65,792 bytes per region, including object and array overhead, and reports the measured allocation through the test runner. CI enables detailed output to record the result. This is not process RSS or total map memory. The map dictionary adds shared overhead depending on region count.
 
 ## Reproduce
 
-Run the Release .NET commands in the root README. The world test project compares the golden fixture against its independent expected observations, checks coordinates and signed bounds, both wall directions, corner restrictions, absent regions and planes, malformed binary data even with matching hashes, incorrect hashes, missing files, catalog identity, in-memory and actual file replacement after a read, reciprocal walls, and region allocation. Server tests exercise configured startup and failure before traffic. The fixture is test-only; no content is included in the default server image.
+Run the Release .NET commands in the root README. To display the allocation measurement, use:
+
+```sh
+dotnet test --project tests/server/Grootscape.World.Tests --configuration Release --no-build --filter-class Grootscape.World.Tests.WorldMapTests --output Detailed
+```
+
+The world test project compares the golden fixture against its independent expected observations, checks coordinates and signed bounds, both wall directions, corner restrictions, absent regions and planes, malformed binary data even with matching hashes, incorrect hashes, missing files, catalog identity, in-memory and actual file replacement after a read, reciprocal walls, and region allocation. Server tests exercise configured startup and failure before traffic. The fixture is test-only; no content is included in the default server image.

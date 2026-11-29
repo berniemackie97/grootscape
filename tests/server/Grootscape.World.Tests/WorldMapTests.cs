@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Grootscape.World.Tests;
 
-public sealed class WorldMapTests
+public sealed class WorldMapTests(ITestOutputHelper output)
 {
     private const string RegionName = "region_-1_0.grg";
     private const string CatalogName = "materials.grm";
@@ -113,6 +113,38 @@ public sealed class WorldMapTests
         Assert.True(map.TryGetTile(new WorldTile(-63, 1, 0), out TileCollision tile));
         Assert.True(tile.IsBlocked);
         Assert.Equal(CollisionMask.None, tile.Walls);
+    }
+
+    [Theory]
+    [InlineData(1, 1, 2, 1, CollisionMask.East, CollisionMask.West)]
+    [InlineData(1, 1, 1, 2, CollisionMask.North, CollisionMask.South)]
+    [InlineData(2, 1, 2, 2, CollisionMask.North, CollisionMask.South)]
+    [InlineData(1, 2, 2, 2, CollisionMask.East, CollisionMask.West)]
+    public void RejectsEveryCardinalWallOfADiagonal(
+        int ax, int ay, int bx, int by, CollisionMask forward, CollisionMask reverse)
+    {
+        var source = FixtureSource();
+        byte[] region = RegionBytes();
+        SetFlags(region, ax, ay, forward);
+        SetFlags(region, bx, by, reverse);
+        WorldMap map = LoadModified(source, region);
+
+        Assert.False(map.CanStep(new WorldTile(-63, 1, 0), new WorldTile(-62, 2, 0)));
+        Assert.False(map.CanStep(new WorldTile(-62, 2, 0), new WorldTile(-63, 1, 0)));
+    }
+
+    [Theory]
+    [InlineData(2, 1)]
+    [InlineData(1, 2)]
+    public void RejectsEitherBlockedOrthogonalNeighbor(int x, int y)
+    {
+        var source = FixtureSource();
+        byte[] region = RegionBytes();
+        SetFlags(region, x, y, CollisionMask.FloorDecoration);
+        WorldMap map = LoadModified(source, region);
+
+        Assert.False(map.CanStep(new WorldTile(-63, 1, 0), new WorldTile(-62, 2, 0)));
+        Assert.False(map.CanStep(new WorldTile(-62, 2, 0), new WorldTile(-63, 1, 0)));
     }
 
     [Theory]
@@ -277,7 +309,7 @@ public sealed class WorldMapTests
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         GC.KeepAlive(retained);
         Assert.InRange(allocated, iterations * 65536L, iterations * 65792L);
-        Console.WriteLine($"Collision region allocation: {allocated / iterations} bytes per region ({iterations} regions).");
+        output.WriteLine($"Collision region allocation: {allocated / iterations} bytes per region ({iterations} regions).");
     }
 
     private static WorldTile ReadTile(JsonElement value) => new(value[0].GetInt32(), value[1].GetInt32(), value[2].GetInt32());
