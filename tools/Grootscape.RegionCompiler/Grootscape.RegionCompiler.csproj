@@ -4,4 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <Description>Offline Grootscape world region compiler.</Description>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Grootscape.RegionCompiler.Tests" />
+  </ItemGroup>
 </Project>

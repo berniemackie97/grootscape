@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Grootscape.RegionCompiler;
 
@@ -24,7 +25,7 @@ internal static class CompilerApplication
 
         try
         {
-            RegionCompiler.Compile(options!);
+            RegionCompiler.Compile(options);
             return 0;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or NotSupportedException)
@@ -34,7 +35,7 @@ internal static class CompilerApplication
         }
     }
 
-    private static bool TryParse(string[] args, out CompilerOptions? options, out string diagnostic)
+    private static bool TryParse(string[] args, [NotNullWhen(true)] out CompilerOptions? options, out string diagnostic)
     {
         options = null;
         string? materials = null;

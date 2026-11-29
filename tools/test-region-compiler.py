@@ -108,6 +108,14 @@ def main():
         verify_bytes(alternate)
         expect_failure(compile_regions(materials, [region], out), "output already exists")
         verify_bytes(out)
+        empty = root / "empty"
+        empty.mkdir()
+        expect_failure(compile_regions(materials, [region], empty), "output already exists")
+        assert not list(empty.iterdir())
+        occupied = root / "occupied"
+        occupied.write_text("preserve", encoding="utf-8")
+        expect_failure(compile_regions(materials, [region], occupied), "output already exists")
+        assert occupied.read_text(encoding="utf-8") == "preserve"
 
         def reject(change, diagnostic):
             invalid = copy.deepcopy(source)
@@ -118,6 +126,9 @@ def main():
             assert not target.exists()
 
         reject(lambda s: s.update(version=2), "version")
+        reject(lambda s: s.update(version=1.0), "integer")
+        reject(lambda s: s["provenance"].update(license=None), "nonempty string")
+        reject(lambda s: s["provenance"].update(source="\ud800"), "Unicode")
         reject(lambda s: s.update(extra=True), "unknown property")
         reject(lambda s: s.update(regionX=33554432), "range")
         reject(lambda s: s["provenance"].update(origin="imported"), "original")
@@ -137,6 +148,8 @@ def main():
         expect_failure(compile_regions(materials, [malformed], root / "duplicate"), "duplicate property")
         malformed.write_bytes(region.read_bytes()[:-20])
         expect_failure(compile_regions(materials, [malformed], root / "truncated"), "malformed.json")
+        malformed.write_bytes(b\'{"source":"\\xff"}\')
+        expect_failure(compile_regions(materials, [malformed], root / "invalid-utf8"), "UTF-8")
         with malformed.open("wb") as stream:
             stream.truncate(16 * 1024 * 1024 + 1)
         expect_failure(compile_regions(materials, [malformed], root / "oversized"), "bytes")
@@ -151,6 +164,9 @@ def main():
         neighbor["regionX"] = 0
         neighbor_path = write_json(root / "neighbor.json", neighbor)
         expect_success(compile_regions(materials, [region, neighbor_path], root / "neighbors"))
+        expect_success(compile_regions(materials, [neighbor_path, region], root / "reverse-neighbors"))
+        for path in (root / "neighbors").iterdir():
+            assert path.read_bytes() == (root / "reverse-neighbors" / path.name).read_bytes()
         neighbor["planes"][0]["vertices"].append({"x": 0, "y": 5, "height": 1})
         expect_failure(compile_regions(materials, [region, write_json(neighbor_path, neighbor)], root / "border"), "border height")
         neighbor["planes"][0]["vertices"].pop()
@@ -160,6 +176,10 @@ def main():
         expect_failure(compile_regions(materials, [region, write_json(neighbor_path, neighbor)], root / "wall"), "nonreciprocal")
         tile["collision"] = ["projectileWest"]
         expect_failure(compile_regions(materials, [region, write_json(neighbor_path, neighbor)], root / "projectile"), "nonreciprocal")
+        neighbor["regionY"] = 1
+        neighbor["planes"][0]["tiles"].pop()
+        neighbor["planes"][0]["vertices"].append({"x": 0, "y": 0, "height": 1})
+        expect_failure(compile_regions(materials, [region, write_json(neighbor_path, neighbor)], root / "diagonal-border"), "border height")
 
         race = root / "race"
         with ThreadPoolExecutor(max_workers=2) as executor:

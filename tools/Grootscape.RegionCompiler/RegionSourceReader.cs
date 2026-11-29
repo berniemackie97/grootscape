@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 
 namespace Grootscape.RegionCompiler;
@@ -5,6 +6,7 @@ namespace Grootscape.RegionCompiler;
 internal static class RegionSourceReader
 {
     private const int MaxFileBytes = 16 * 1024 * 1024;
+    private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     private static readonly string[] SettingsNames = ["surface", "roof", "bridge"];
     private static readonly string[] CollisionNames =
     [
@@ -85,7 +87,12 @@ internal static class RegionSourceReader
                 throw Invalid(path, "Input length changed during the read.");
             }
 
+            StrictUtf8.GetCharCount(bytes);
             return JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = 32 });
+        }
+        catch (DecoderFallbackException)
+        {
+            throw Invalid(path, "Input is not valid UTF-8.");
         }
         catch (JsonException exception)
         {
@@ -249,14 +256,24 @@ internal static class RegionSourceReader
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (JsonProperty property in value.EnumerateObject())
         {
-            if (!seen.Add(property.Name))
+            string name;
+            try
             {
-                throw Invalid(context, $"Duplicate property: {property.Name}.");
+                name = property.Name;
+            }
+            catch (InvalidOperationException)
+            {
+                throw Invalid(context, "Invalid Unicode in property name.");
             }
 
-            if (!expected.Contains(property.Name, StringComparer.Ordinal))
+            if (!seen.Add(name))
             {
-                throw Invalid(context, $"Unknown property: {property.Name}.");
+                throw Invalid(context, $"Duplicate property: {name}.");
+            }
+
+            if (!expected.Contains(name, StringComparer.Ordinal))
+            {
+                throw Invalid(context, $"Unknown property: {name}.");
             }
         }
 
@@ -279,12 +296,27 @@ internal static class RegionSourceReader
 
     private static string ReadText(JsonElement value, string context)
     {
-        if (value.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(value.GetString()))
+        if (value.ValueKind != JsonValueKind.String)
         {
             throw Invalid(context, "Expected a nonempty string.");
         }
 
-        return value.GetString()!;
+        string? result;
+        try
+        {
+            result = value.GetString();
+        }
+        catch (InvalidOperationException)
+        {
+            throw Invalid(context, "Invalid Unicode in string.");
+        }
+
+        if (string.IsNullOrWhiteSpace(result))
+        {
+            throw Invalid(context, "Expected a nonempty string.");
+        }
+
+        return result;
     }
 
     private static int Integer(JsonElement value, int minimum, int maximum, string context)

@@ -14,7 +14,7 @@ internal static class RegionCompiler
         }
 
         string destination = Path.TrimEndingDirectorySeparator(Path.GetFullPath(options.OutputDirectory));
-        EnsureUnused(destination);
+        BuildPublication.EnsureUnused(destination);
         Dictionary<uint, Material> materials = RegionSourceReader.ReadMaterials(options.MaterialCatalogPath);
         var regions = new Dictionary<(int X, int Y), RegionData>();
         foreach (string path in options.RegionPaths)
@@ -32,45 +32,24 @@ internal static class RegionCompiler
 
     private static void Publish(string destination, Dictionary<uint, Material> materials, Dictionary<(int X, int Y), RegionData> regions)
     {
-        string parent = Path.GetDirectoryName(destination) ?? throw new InvalidDataException("Output must be a new directory, not a volume root.");
-        Directory.CreateDirectory(parent);
-        string staging = Path.Combine(parent, $".region-build-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(staging);
-        try
+        using var publication = BuildPublication.Create(destination);
+        string staging = publication.StagingDirectory;
+        var checksums = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        const string materialName = "materials.grm";
+        string materialPath = Path.Combine(staging, materialName);
+        WriteMaterials(materialPath, materials);
+        checksums.Add(materialName, Digest(materialPath));
+        foreach (RegionData region in regions.Values)
         {
-            var checksums = new SortedDictionary<string, string>(StringComparer.Ordinal);
-            const string materialName = "materials.grm";
-            string materialPath = Path.Combine(staging, materialName);
-            WriteMaterials(materialPath, materials);
-            checksums.Add(materialName, Digest(materialPath));
-            foreach (RegionData region in regions.Values)
-            {
-                string name = string.Create(CultureInfo.InvariantCulture, $"region_{region.X}_{region.Y}.grg");
-                string path = Path.Combine(staging, name);
-                WriteRegion(path, region);
-                checksums.Add(name, Digest(path));
-            }
+            string name = string.Create(CultureInfo.InvariantCulture, $"region_{region.X}_{region.Y}.grg");
+            string path = Path.Combine(staging, name);
+            WriteRegion(path, region);
+            checksums.Add(name, Digest(path));
+        }
 
-            string manifest = string.Concat(checksums.Select(entry => $"{entry.Value}  {entry.Key}\n"));
-            File.WriteAllText(Path.Combine(staging, "SHA256SUMS"), manifest, new UTF8Encoding(false));
-            EnsureUnused(destination);
-            Directory.Move(staging, destination);
-        }
-        finally
-        {
-            if (Directory.Exists(staging))
-            {
-                Directory.Delete(staging, recursive: true);
-            }
-        }
-    }
-
-    private static void EnsureUnused(string path)
-    {
-        if (Path.Exists(path))
-        {
-            throw new IOException($"Output already exists: {path}.");
-        }
+        string manifest = string.Concat(checksums.Select(entry => $"{entry.Value}  {entry.Key}\n"));
+        File.WriteAllText(Path.Combine(staging, "SHA256SUMS"), manifest, new UTF8Encoding(false));
+        publication.Publish();
     }
 
     private static string Digest(string path)
