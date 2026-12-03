@@ -48,6 +48,12 @@ dotnet run --project src/server/Grootscape.Server -- \
 
 A configured build with invalid or missing data stops server startup. Without the section, the map is empty. Set each additional region identity and digest under a new index. Obtain digests independently of the directory that supplies the bytes. This is local trusted configuration only, not an authenticated download or production package activation mechanism (#54). See [world map verification](docs/verification/world-map.md).
 
+## Contributing
+
+Follow the [contribution rules](AGENTS.md). Submit changes through pull requests. The `main` ruleset requires all 12 Verify jobs, the Commit metadata check, an up-to-date branch, and resolved review conversations.
+
+Use squash or rebase merges. The repository owner must satisfy all required checks. Independent approving reviews are not mandatory.
+
 ## Verify a change
 
 ```sh
