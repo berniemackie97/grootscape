@@ -34,6 +34,20 @@ dotnet run --project tools/Grootscape.RegionCompiler -- \
 
 The compiler validates all inputs before it publishes the region, material catalog and checksum list. It rejects an existing output directory. Add another `--region` option for each additional source region. Use `--help` for command syntax.
 
+## Load a verified local world build
+
+Configure a local build with trusted expected digests. For the original test fixture, run from the repository root:
+
+```sh
+dotnet run --project src/server/Grootscape.Server -- \
+  --WorldMap:Directory="$PWD/tests/fixtures/world/region-v1" \
+  --WorldMap:CatalogSha256=d295b67bd6d5c4791cb2b2a094ebf6363e785456eded4721c9ec0fbb627d0ef7 \
+  --WorldMap:Regions:0:X=-1 --WorldMap:Regions:0:Y=0 \
+  --WorldMap:Regions:0:Sha256=098cdda6e14ff0730a8073d515610e20a4793d2add6086d9b13a3ce2324a887c
+```
+
+A configured build with invalid or missing data stops server startup. Without the section, the map is empty. Set each additional region identity and digest under a new index. Obtain digests independently of the directory that supplies the bytes. This is local trusted configuration only, not an authenticated download or production package activation mechanism (#54). See [world map verification](docs/verification/world-map.md).
+
 ## Contributing
 
 Follow the [contribution rules](AGENTS.md). Submit changes through pull requests. The `main` ruleset requires all 12 Verify jobs, the Commit metadata check, an up-to-date branch, and resolved review conversations.
@@ -61,6 +75,7 @@ dotnet format Grootscape.slnx --verify-no-changes --no-restore
 dotnet build Grootscape.slnx --configuration Release --no-restore
 dotnet test --solution Grootscape.slnx --configuration Release --no-build
 python3 tools/test-region-compiler.py
+python3 tools/test-world-map-startup.py
 python3 tools/test-server-integration.py build/dev/protocol-peer
 ```
 

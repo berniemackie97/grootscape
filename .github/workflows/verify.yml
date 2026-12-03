@@ -42,8 +42,9 @@ jobs:
           python3 -c 'import json; data=json.load(open("/tmp/denied-licenses.json")); assert any(p["PackageId"] == "OpenTelemetry" and any("not found in list of supported licenses" in e["Error"] for e in p.get("ValidationErrors", [])) for p in data), "Expected license rejection not reported"'
       - run: dotnet format Grootscape.slnx --verify-no-changes --no-restore
       - run: dotnet build Grootscape.slnx --configuration Release --no-restore
-      - run: dotnet test --solution Grootscape.slnx --configuration Release --no-build
+      - run: dotnet test --solution Grootscape.slnx --configuration Release --no-build --output Detailed
       - run: python3 tools/test-region-compiler.py
+      - run: python3 tools/test-world-map-startup.py
 
   server-image:
     name: Server container
