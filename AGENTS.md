@@ -12,3 +12,6 @@
 - For behavior or content changes, follow [the research workflow](docs/research.md): inspect revision-appropriate evidence before implementation, cross-check claims, and record sources and unresolved discrepancies. Prefer local research indexes when available; missing results do not establish missing game behavior.
 - Cover changes to externally visible behavior with a focused regression check. Measure performance claims against a repeatable workload and keep the measurement alongside its results.
 - Run the verification commands in the README before handing off a change. Report the checks run and any external validation still required.
+
+- Submit all changes to `main` through pull requests. Require all 12 Verify jobs and the Commit metadata check to pass, keep the branch up to date, and resolve all review conversations before merging.
+- Use squash or rebase merges to preserve linear history. Do not force-push, delete, or bypass protection on `main`. Independent approving reviews are encouraged but not mandatory. The repository owner controls merges and must satisfy the same rules.

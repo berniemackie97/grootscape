@@ -34,6 +34,12 @@ dotnet run --project tools/Grootscape.RegionCompiler -- \
 
 The compiler validates all inputs before it publishes the region, material catalog and checksum list. It rejects an existing output directory. Add another `--region` option for each additional source region. Use `--help` for command syntax.
 
+## Contributing
+
+Follow the [contribution rules](AGENTS.md). Submit changes through pull requests. The `main` ruleset requires all 12 Verify jobs, the Commit metadata check, an up-to-date branch, and resolved review conversations.
+
+Use squash or rebase merges. The repository owner must satisfy all required checks. Independent approving reviews are not mandatory.
+
 ## Verify a change
 
 ```sh
