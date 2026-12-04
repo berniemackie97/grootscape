@@ -11,6 +11,7 @@ Use [the ADR process](0004-record-architecture-decisions.md) and [the template](
 | [0005](0005-websocket-transport.md) | Accepted | Shared WebSocket transport |
 | [0006](0006-single-server-host.md) | Accepted | Single deployable server and independent libraries |
 | [0007](0007-project-licensing.md) | Accepted | Apache-2.0 project license (#20) |
+| [0008](0008-account-authentication.md) | Proposed | Account identity, authentication and character admission (#45) |
 
 ## Review and maintenance
 
